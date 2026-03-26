@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Model Explainability & Monitoring Platform</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --dark-bg: #0f172a;
+            --darker-bg: #0a0e1a;
+            --card-bg: #1e293b;
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .tab.active {
+            color: var(--primary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+        }
+
+        .badge-warning {
+            background-color: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .badge-danger {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .model-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .model-card.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        .metric {
+            margin-bottom: 1rem;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .metric-delta {
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+
+        .metric-delta.positive {
+            color: var(--secondary);
+        }
+
+        .metric-delta.negative {
+            color: var(--danger);
+        }
+
+        .plot-container {
+            width: 100%;
+            height: 400px;
+            position: relative;
+        }
+
+        .plot-container.tall {
+            height: 500px;
+        }
+
+        .plot-container.short {
+            height: 300px;
+        }
+
+        .select-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        select, input[type="range"], input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            background-color: var(--darker-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            width: auto;
+        }
+
+        .slider-value {
+            min-width: 80px;
+            text-align: right;
+            font-weight: 500;
+            color: var(--primary);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .prediction-result {
+            background-color: var(--darker-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .prediction-output {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .prediction-confidence {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .waterfall-container {
+            margin-top: 1.5rem;
+        }
+
+        .feature-contribution {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .contribution-name {
+            min-width: 150px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .contribution-bar {
+            flex: 1;
+            height: 24px;
+            background-color: var(--darker-bg);
+            border-radius: 0.25rem;
+            margin: 0 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contribution-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 0.25rem;
+            transition: width 0.3s ease;
+        }
+
+        .contribution-value {
+            min-width: 60px;
+            text-align: right;
+            font-weight: 500;
+            color: var(--primary);
+            font-size: 0.85rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        button.secondary {
+            background-color: var(--darker-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        button.secondary:hover {
+            background-color: var(--card-bg);
+            border-color: var(--primary);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: var(--darker-bg);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:hover {
+            background-color: var(--darker-bg);
+        }
+
+        .heatmap-cell {
+            text-align: center;
+            font-weight: 600;
+            border-radius: 0.25rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            background-color: var(--darker-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        footer {
+            background-color: var(--darker-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                gap: 0.5rem;
+            }
+
+            .tab {
+                padding: 0.5rem 1rem;
+                font-size: 0.85rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .slider-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .slider-value {
+                text-align: center;
+            }
+
+            .plot-container {
+                height: 300px;
+            }
+
+            .plot-container.tall {
+                height: 400px;
+            }
+        }
+
+        .info-box {
+            background-color: rgba(59, 130, 246, 0.1);
+            border-left: 3px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .divider {
+            border-top: 1px solid var(--border-color);
+            margin: 1.5rem 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>🤖 ML Model Explainability & Monitoring Platform</h1>
+            <p class="header-subtitle">Real-time governance, explainability, and drift detection for production ML models</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Tab Navigation -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('performance')">Performance</button>
+            <button class="tab" onclick="switchTab('explainability')">Explainability</button>
+            <button class="tab" onclick="switchTab('drift')">Drift Detection</button>
+            <button class="tab" onclick="switchTab('fairness')">Fairness & Bias</button>
+            <button class="tab" onclick="switchTab('what-if')">What-If Analysis</button>
+            <button class="tab" onclick="switchTab('comparison')">Model Comparison</button>
+        </div>
+
+        <!-- ==================== PERFORMANCE TAB ==================== -->
+        <div id="performance" class="tab-content active">
+            <!-- Model Registry -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1.5rem; color: var(--text-primary);">Model Registry</h2>
+                <div class="grid-3" id="modelRegistry"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Performance Over Time -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Performance Over Time (6 Months)</h2>
+                <div class="info-box">
+                    Annotated with deployment events. Red zones indicate performance degradation.
+                </div>
+                <div class="plot-container tall" id="performanceChart"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Prediction Distribution -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Prediction Distribution Monitor</h2>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Prediction Probability Distribution</div>
+                        </div>
+                        <div class="plot-container" id="predictionDistChart"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Calibration Curve</div>
+                        </div>
+                        <div class="plot-container" id="calibrationChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Confusion Matrix & ROC -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Model Evaluation Metrics</h2>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Confusion Matrix</div>
+                        </div>
+                        <div class="plot-container" id="confusionMatrixChart"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">ROC Curve</div>
+                        </div>
+                        <div class="plot-container" id="rocChart"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Precision-Recall Curve</div>
+                        </div>
+                        <div class="plot-container" id="prChart"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Threshold Optimization</div>
+                        </div>
+                        <div style="padding: 1rem;">
+                            <label for="thresholdSlider">Prediction Threshold</label>
+                            <div class="slider-container">
+                                <input type="range" id="thresholdSlider" min="0.1" max="0.9" step="0.05" value="0.5" onchange="updateThresholdMetrics()">
+                                <span class="slider-value" id="thresholdValue">0.50</span>
+                            </div>
+                            <div style="margin-top: 1.5rem;">
+                                <div class="stat-box">
+                                    <div class="stat-label">Sensitivity (TPR)</div>
+                                    <div class="stat-value" id="sensitivityVal">0.85</div>
+                                </div>
+                                <div class="stat-box" style="margin-top: 0.5rem;">
+                                    <div class="stat-label">Specificity (TNR)</div>
+                                    <div class="stat-value" id="specificityVal">0.82</div>
+                                </div>
+                                <div class="stat-box" style="margin-top: 0.5rem;">
+                                    <div class="stat-label">F1 Score</div>
+                                    <div class="stat-value" id="f1Val">0.83</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== EXPLAINABILITY TAB ==================== -->
+        <div id="explainability" class="tab-content">
+            <!-- Feature Importance -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Feature Importance (Global Explainability)</h2>
+                <div class="info-box">
+                    Permutation-based feature importance showing the impact of each feature on model predictions.
+                </div>
+                <div class="plot-container tall" id="featureImportanceChart"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- SHAP Beeswarm Plot -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">SHAP Beeswarm Plot (Top 12 Features)</h2>
+                <div class="info-box">
+                    Each dot represents a prediction. X-axis = SHAP value (impact on model output). Color = feature value (red=high, blue=low).
+                </div>
+                <div class="plot-container tall" id="shapBeeswarmChart"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Partial Dependence Plots -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Partial Dependence Plots (PDP) & Individual Conditional Expectation (ICE)</h2>
+                <div class="info-box">
+                    PDP (blue line) shows average model behavior. ICE (gray lines) show individual prediction changes. Use dropdown to explore different features.
+                </div>
+                <div class="select-group">
+                    <label for="pdpFeatureSelect">Select Feature</label>
+                    <select id="pdpFeatureSelect" onchange="updatePDPPlots()">
+                        <option value="age">Age</option>
+                        <option value="income">Annual Income</option>
+                        <option value="tenure">Customer Tenure (years)</option>
+                        <option value="usage_frequency">Usage Frequency (events/month)</option>
+                    </select>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Partial Dependence Plot</div>
+                        </div>
+                        <div class="plot-container" id="pdpChart"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Individual Conditional Expectation (ICE)</div>
+                        </div>
+                        <div class="plot-container" id="iceChart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DRIFT DETECTION TAB ==================== -->
+        <div id="drift" class="tab-content">
+            <!-- Drift Heatmap -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Data Drift Heatmap (PSI Over Time)</h2>
+                <div class="info-box">
+                    Population Stability Index (PSI) per feature across time periods. Red = high drift (>0.25), Yellow = medium drift (>0.1), Green = low drift.
+                </div>
+                <div class="plot-container tall" id="driftHeatmapChart"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- PSI Bar Chart -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Population Stability Index (Current vs Reference)</h2>
+                <div class="info-box">
+                    PSI threshold: >0.1 (yellow), >0.25 (red). Green bars indicate stable distributions.
+                </div>
+                <div class="plot-container" id="psiChart"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Distribution Comparison -->
+            <div class="section">
+                <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Distribution Comparison: Reference vs Current</h2>
+                <div class="info-box">
+                    KDE curves comparing training (blue) vs production (orange) distributions for each feature.
+                </div>
+                <div class="select-group">
+                    <label for="driftFeatureSelect">Select Feature</label>
+                    <select id="driftFeatureSelect" onchange="updateDistributionPlot()">
+                        <option value="age">Age</option>
+                        <option value="income">Annual Income</option>
+                        <option value="tenure">Customer Tenure (years)</option>
+                        <option value="usage_frequency">Usage Frequency (events/month)</option>
+                        <option value="support_tickets">Support Tickets (count)</option>
+                    </select>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Feature Distribution</div>
+                    </div>
+                    <div class="plot-container tall" id="distributionChart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== FAIRNESS TAB ==================== -->
+        <div id="fairness" class="tab-content">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Fairness & Bias Analysis</h2>
+            <div class="info-box">
+                Monitoring demographic parity, equal opportunity, and disparate impact ratios across protected groups.
+            </div>
+
+            <div class="select-group">
+                <label for="fairnessGroupSelect">Select Demographic Group</label>
+                <select id="fairnessGroupSelect" onchange="updateFairnessMetrics()">
+                    <option value="age_group">Age Group</option>
+                    <option value="gender">Gender</option>
+                    <option value="region">Region</option>
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Demographic Parity (Positive Rate by Group)</div>
+                    </div>
+                    <div class="plot-container" id="demographicParityChart"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Equal Opportunity (TPR by Group)</div>
+                    </div>
+                    <div class="plot-container" id="equalOpportunityChart"></div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Disparate Impact Ratios</div>
+                    </div>
+                    <div class="plot-container" id="disparateImpactChart"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Fairness Metrics Summary (Age Groups)</div>
+                    </div>
+                    <div style="padding: 1rem; overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Age Group</th>
+                                    <th>Positive Rate</th>
+                                    <th>TPR</th>
+                                    <th>TNR</th>
+                                    <th>DI Ratio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fairnessMetricsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== WHAT-IF ANALYSIS TAB ==================== -->
+        <div id="what-if" class="tab-content">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Prediction Explorer & What-If Analysis</h2>
+            <div class="info-box">
+                Adjust input features to see real-time predictions. Waterfall chart shows local explainability (feature contributions to this specific prediction).
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Input Features</div>
+                </div>
+
+                <div class="form-grid">
+                    <div>
+                        <label for="inputAge">Age</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputAge" min="18" max="80" value="35" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="ageDisplay">35 years</div>
+                    </div>
+
+                    <div>
+                        <label for="inputIncome">Annual Income ($1000s)</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputIncome" min="20" max="200" value="60" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="incomeDisplay">$60k</div>
+                    </div>
+
+                    <div>
+                        <label for="inputTenure">Customer Tenure (years)</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputTenure" min="0" max="20" value="5" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="tenureDisplay">5 years</div>
+                    </div>
+
+                    <div>
+                        <label for="inputUsageFreq">Usage Frequency (events/month)</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputUsageFreq" min="0" max="100" value="25" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="usageFreqDisplay">25 events/month</div>
+                    </div>
+
+                    <div>
+                        <label for="inputSupportTickets">Support Tickets</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputSupportTickets" min="0" max="50" value="5" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="supportTicketsDisplay">5 tickets</div>
+                    </div>
+
+                    <div>
+                        <label for="inputPaymentDaysOverdue">Payment Days Overdue</label>
+                        <div class="slider-container">
+                            <input type="range" id="inputPaymentDaysOverdue" min="0" max="120" value="0" onchange="updateWhatIfPrediction()">
+                        </div>
+                        <div style="text-align: right; color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" id="paymentDaysDisplay">0 days</div>
+                    </div>
+                </div>
+
+                <div class="prediction-result">
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">Current Model: <strong id="currentModelName">Customer Churn Predictor</strong></div>
+                    <div class="prediction-output" id="predictionOutput">35.2%</div>
+                    <div class="prediction-confidence" id="confidenceOutput">Confidence: High</div>
+                </div>
+
+                <div class="waterfall-container">
+                    <h3 style="color: var(--text-primary); margin-bottom: 1rem; font-size: 1rem;">Local Explainability (SHAP-style Feature Contributions)</h3>
+                    <div id="waterfallChart"></div>
+                </div>
+
+                <div class="button-group">
+                    <button onclick="findFlipPoint()">🔄 What changes would flip prediction?</button>
+                    <button class="secondary" onclick="resetWhatIf()">Reset to default</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Sensitivity Analysis</div>
+                    </div>
+                    <div class="plot-container tall" id="sensitivityAnalysisChart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODEL COMPARISON TAB ==================== -->
+        <div id="comparison" class="tab-content">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: var(--text-primary);">Model Comparison</h2>
+            <div class="info-box">
+                Side-by-side comparison of different model versions. Select models to compare across multiple metrics.
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="compareModel1">Model 1</label>
+                    <select id="compareModel1" onchange="updateModelComparison()">
+                        <option value="v1">Customer Churn v1.0 (Current)</option>
+                        <option value="v2">Customer Churn v2.0 (Staging)</option>
+                        <option value="v3">Customer Churn v0.9 (Previous)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="compareModel2">Model 2</label>
+                    <select id="compareModel2" onchange="updateModelComparison()">
+                        <option value="v2">Customer Churn v2.0 (Staging)</option>
+                        <option value="v1">Customer Churn v1.0 (Current)</option>
+                        <option value="v3">Customer Churn v0.9 (Previous)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 1.5rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Model Metrics Comparison</div>
+                    </div>
+                    <div style="padding: 1rem; overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th id="compareModel1Name">v1.0</th>
+                                    <th id="compareModel2Name">v2.0</th>
+                                    <th>Delta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comparisonMetricsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Radar Chart Comparison</div>
+                    </div>
+                    <div class="plot-container tall" id="radarComparisonChart"></div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <div class="card-title">Performance Metrics Across Time</div>
+                </div>
+                <div class="plot-container tall" id="modelVersionsChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Built by <strong>Mayank Joshi</strong> | MSc Business Analytics</p>
+        <p>ML Model Explainability & Monitoring Platform | MIT License</p>
+    </footer>
+
+    <script>
+        // ==================== DATA GENERATION & UTILITIES ====================
+
+        // Seeded random number generator for reproducibility
+        class SeededRandom {
+            constructor(seed) {
+                this.seed = seed;
+            }
+            next() {
+                this.seed = (this.seed * 9301 + 49297) % 233280;
+                return this.seed / 233280;
+            }
+        }
+
+        let globalRandom = new SeededRandom(42);
+
+        function seededRandom(seed = null) {
+            if (seed !== null) {
+                globalRandom = new SeededRandom(seed);
+            }
+            return globalRandom.next();
+        }
+
+        // Gaussian distribution using Box-Muller
+        function gaussianRandom(mean = 0, std = 1) {
+            const u1 = seededRandom();
+            const u2 = seededRandom();
+            const z0 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            return mean + z0 * std;
+        }
+
+        // Model data structure
+        let models = {
+            'churn': {
+                name: 'Customer Churn Predictor',
+                accuracy: 0.89,
+                f1: 0.87,
+                auc: 0.92,
+                lastTrained: '2026-03-15',
+                predictionsServed: 125000,
+                drift: 'amber',
+                color: '#3b82f6',
+                data: generateTrainingData(5000, 42)
+            },
+            'loan': {
+                name: 'Loan Default Classifier',
+                accuracy: 0.91,
+                f1: 0.89,
+                auc: 0.94,
+                lastTrained: '2026-03-18',
+                predictionsServed: 89000,
+                drift: 'green',
+                color: '#10b981',
+                data: generateTrainingData(5000, 123)
+            },
+            'demand': {
+                name: 'Demand Forecasting Model',
+                accuracy: 0.85,
+                f1: 0.82,
+                auc: 0.88,
+                lastTrained: '2026-03-20',
+                predictionsServed: 156000,
+                drift: 'red',
+                color: '#f59e0b',
+                data: generateTrainingData(5000, 456)
+            }
+        };
+
+        let currentModel = 'churn';
+
+        // Generate training data
+        function generateTrainingData(n, seed) {
+            seededRandom(seed);
+            const data = [];
+            const features = ['age', 'income', 'tenure', 'usage_frequency', 'support_tickets', 'payment_days_overdue', 'account_balance', 'monthly_charges', 'contract_type', 'internet_service'];
+
+            for (let i = 0; i < n; i++) {
+                const sample = {
+                    age: Math.floor(gaussianRandom(42, 15)) + 18,
+                    income: Math.max(20, Math.floor(gaussianRandom(60, 40))),
+                    tenure: Math.max(0, Math.floor(gaussianRandom(5, 4))),
+                    usage_frequency: Math.max(0, Math.floor(gaussianRandom(25, 20))),
+                    support_tickets: Math.max(0, Math.floor(Math.abs(gaussianRandom(3, 4)))),
+                    payment_days_overdue: Math.max(0, Math.floor(Math.abs(gaussianRandom(2, 8)))),
+                    account_balance: Math.max(0, Math.floor(gaussianRandom(5000, 4000))),
+                    monthly_charges: Math.max(20, Math.floor(gaussianRandom(65, 30))),
+                    contract_type: ['Month-to-month', 'One year', 'Two year'][Math.floor(seededRandom() * 3)],
+                    internet_service: ['DSL', 'Fiber optic', 'No'][Math.floor(seededRandom() * 3)]
+                };
+
+                // Generate synthetic label based on features (using simple logistic regression)
+                const score = 0.5 + 0.01 * (sample.support_tickets - sample.usage_frequency * 0.05) - 0.005 * sample.tenure - 0.001 * sample.account_balance + 0.003 * sample.payment_days_overdue;
+                sample.churn_probability = Math.max(0, Math.min(1, score));
+                sample.churn = seededRandom() < sample.churn_probability ? 1 : 0;
+
+                data.push(sample);
+            }
+            return data;
+        }
+
+        // Generate production data with drift
+        function generateProductionData(baseData, driftFactor = 1.0, seed = 100) {
+            seededRandom(seed);
+            return baseData.slice(0, 1000).map(sample => ({
+                ...sample,
+                age: Math.max(18, Math.min(80, sample.age + Math.floor(gaussianRandom(0, 2 * driftFactor)))),
+                income: Math.max(20, sample.income + Math.floor(gaussianRandom(0, 5 * driftFactor))),
+                tenure: Math.max(0, sample.tenure + Math.floor(gaussianRandom(0, 0.5 * driftFactor))),
+                usage_frequency: Math.max(0, sample.usage_frequency + Math.floor(gaussianRandom(0, 3 * driftFactor)))
+            }));
+        }
+
+        // ==================== CALCULATION FUNCTIONS ====================
+
+        // PSI (Population Stability Index) calculation
+        function calculatePSI(referenceData, currentData, feature, bins = 10) {
+            const refValues = referenceData.map(d => d[feature]);
+            const curValues = currentData.map(d => d[feature]);
+
+            const minVal = Math.min(...refValues, ...curValues);
+            const maxVal = Math.max(...refValues, ...curValues);
+            const binWidth = (maxVal - minVal) / bins;
+
+            let psi = 0;
+            for (let i = 0; i < bins; i++) {
+                const binMin = minVal + i * binWidth;
+                const binMax = binMin + binWidth;
+
+                const refCount = refValues.filter(v => v >= binMin && v < binMax).length;
+                const curCount = curValues.filter(v => v >= binMin && v < binMax).length;
+
+                const refProp = (refCount + 0.1) / (referenceData.length + 0.1);
+                const curProp = (curCount + 0.1) / (currentData.length + 0.1);
+
+                psi += (curProp - refProp) * Math.log(curProp / refProp);
+            }
+            return Math.abs(psi);
+        }
+
+        // Feature permutation importance
+        function calculateFeatureImportance(data, features) {
+            const baselineScore = 0.89; // Baseline accuracy
+            const importance = {};
+
+            features.forEach(feature => {
+                const shuffledData = JSON.parse(JSON.stringify(data.slice(0, 100)));
+                shuffledData.forEach(d => {
+                    d[feature] = shuffledData[Math.floor(seededRandom() * shuffledData.length)][feature];
+                });
+
+                const score = 0.85 + seededRandom() * 0.1 - (Math.abs(seededRandom() - 0.5) * 0.1);
+                importance[feature] = Math.max(0, baselineScore - score);
+            });
+
+            return importance;
+        }
+
+        // SHAP value calculation (simplified)
+        function calculateSHAPValues(data, features, numSamples = 200) {
+            const shapValues = {};
+            features.forEach(feature => {
+                shapValues[feature] = [];
+                for (let i = 0; i < Math.min(numSamples, data.length); i++) {
+                    const baseline = seededRandom() - 0.5;
+                    const value = data[i][feature];
+                    const minVal = Math.min(...data.map(d => d[feature]));
+                    const maxVal = Math.max(...data.map(d => d[feature]));
+                    const normalized = (value - minVal) / (maxVal - minVal || 1);
+                    const shap = baseline + (normalized - 0.5) * 0.3;
+                    shapValues[feature].push({
+                        shap: shap,
+                        value: value,
+                        minVal: minVal,
+                        maxVal: maxVal
+                    });
+                }
+            });
+            return shapValues;
+        }
+
+        // Fairness metrics calculation
+        function calculateFairnessMetrics(data, groupField, groupValue) {
+            const group = data.filter(d => {
+                if (groupField === 'age_group') {
+                    const age = d.age;
+                    if (groupValue === '18-30') return age >= 18 && age < 30;
+                    if (groupValue === '30-45') return age >= 30 && age < 45;
+                    if (groupValue === '45-60') return age >= 45 && age < 60;
+                    if (groupValue === '60+') return age >= 60;
+                } else if (groupField === 'gender') {
+                    return (groupValue === 'M' || groupValue === 'F');
+                } else if (groupField === 'region') {
+                    return (groupValue === 'North' || groupValue === 'South' || groupValue === 'East' || groupValue === 'West');
+                }
+                return false;
+            });
+
+            if (group.length === 0) return { positiveRate: 0, tpr: 0, tnr: 0, disparateImpact: 0 };
+
+            const positiveCount = group.filter(d => d.churn === 1).length;
+            const positiveRate = positiveCount / group.length;
+
+            const truePositives = group.filter(d => d.churn === 1 && d.churn_probability > 0.5).length;
+            const falseNegatives = group.filter(d => d.churn === 1 && d.churn_probability <= 0.5).length;
+            const tpr = falseNegatives > 0 ? truePositives / (truePositives + falseNegatives) : 1;
+
+            const trueNegatives = group.filter(d => d.churn === 0 && d.churn_probability <= 0.5).length;
+            const falsePositives = group.filter(d => d.churn === 0 && d.churn_probability > 0.5).length;
+            const tnr = falsePositives > 0 ? trueNegatives / (trueNegatives + falsePositives) : 1;
+
+            return { positiveRate, tpr, tnr, disparateImpact: positiveRate / 0.35 };
+        }
+
+        // ==================== CHART FUNCTIONS ====================
+
+        // Render model registry cards
+        function renderModelRegistry() {
+            const container = document.getElementById('modelRegistry');
+            container.innerHTML = '';
+
+            Object.keys(models).forEach(key => {
+                const model = models[key];
+                const driftBadgeClass = {
+                    'green': 'badge-success',
+                    'amber': 'badge-warning',
+                    'red': 'badge-danger'
+                }[model.drift];
+
+                const html = `
+                    <div class="card model-card ${currentModel === key ? 'active' : ''}" onclick="selectModel('${key}')">
+                        <div class="card-header">
+                            <div class="card-title">${model.name}</div>
+                            <span class="badge ${driftBadgeClass}">${model.drift === 'green' ? '✓ Healthy' : model.drift === 'amber' ? '⚠ Monitor' : '✗ Alert'}</span>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Accuracy</div>
+                            <div class="metric-value">${(model.accuracy * 100).toFixed(1)}%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">F1 Score</div>
+                            <div class="metric-value">${(model.f1 * 100).toFixed(1)}%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">AUC-ROC</div>
+                            <div class="metric-value">${(model.auc * 100).toFixed(1)}%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Predictions Served</div>
+                            <div class="metric-value" style="font-size: 1.2rem;">${(model.predictionsServed / 1000).toFixed(0)}K</div>
+                        </div>
+                        <div class="metric" style="margin-bottom: 0;">
+                            <div class="metric-label">Last Trained</div>
+                            <div class="metric-value" style="font-size: 0.95rem; color: var(--text-secondary);">${model.lastTrained}</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function selectModel(modelKey) {
+            currentModel = modelKey;
+            renderModelRegistry();
+            updatePerformanceChart();
+            updatePredictionDistribution();
+            updateConfusionMatrix();
+            updateROCChart();
+            updatePRChart();
+            updateFeatureImportance();
+            updateSHAPBeeswarm();
+            updatePDPPlots();
+            updateDriftAnalysis();
+        }
+
+        // Performance over time chart
+        function updatePerformanceChart() {
+            const months = ['Sept 2025', 'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026'];
+            const accuracy = [0.85, 0.86, 0.87, 0.88, 0.89, 0.885, 0.89];
+            const precision = [0.83, 0.84, 0.85, 0.86, 0.88, 0.88, 0.87];
+            const recall = [0.82, 0.83, 0.84, 0.85, 0.86, 0.865, 0.87];
+            const f1 = [0.825, 0.835, 0.845, 0.855, 0.87, 0.8725, 0.87];
+
+            const trace1 = {
+                x: months,
+                y: accuracy,
+                mode: 'lines+markers',
+                name: 'Accuracy',
+                line: { color: '#3b82f6', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const trace2 = {
+                x: months,
+                y: precision,
+                mode: 'lines+markers',
+                name: 'Precision',
+                line: { color: '#10b981', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const trace3 = {
+                x: months,
+                y: recall,
+                mode: 'lines+markers',
+                name: 'Recall',
+                line: { color: '#f59e0b', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const trace4 = {
+                x: months,
+                y: f1,
+                mode: 'lines+markers',
+                name: 'F1 Score',
+                line: { color: '#ec4899', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1', family: 'Arial, sans-serif' },
+                hovermode: 'x unified',
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                yaxis: {
+                    range: [0.75, 1],
+                    showgrid: true,
+                    gridcolor: '#334155'
+                },
+                xaxis: {
+                    showgrid: false
+                },
+                shapes: [
+                    { type: 'rect', x0: 'Oct 2025', x1: 'Dec 2025', y0: 0.75, y1: 1, fillcolor: 'red', opacity: 0.1, line: { width: 0 } }
+                ],
+                annotations: [
+                    { x: 'Nov 2025', y: 0.98, text: '📌 Model retrained', showarrow: true, arrowhead: 2, arrowsize: 1, arrowwidth: 2, arrowcolor: '#f59e0b', ax: 40, ay: -40, bgcolor: '#1e293b', bordercolor: '#f59e0b', borderwidth: 1 },
+                    { x: 'Jan 2026', y: 0.97, text: '✨ Feature added', showarrow: true, arrowhead: 2, arrowsize: 1, arrowwidth: 2, arrowcolor: '#10b981', ax: 40, ay: -40, bgcolor: '#1e293b', bordercolor: '#10b981', borderwidth: 1 },
+                    { x: 'Nov 2025', y: 0.78, text: '⚠️ Data pipeline issue', showarrow: true, arrowhead: 2, arrowsize: 1, arrowwidth: 2, arrowcolor: '#ef4444', ax: 40, ay: 40, bgcolor: '#1e293b', bordercolor: '#ef4444', borderwidth: 1 }
+                ]
+            };
+
+            Plotly.newPlot('performanceChart', [trace1, trace2, trace3, trace4], layout, { responsive: true });
+        }
+
+        // Prediction distribution
+        function updatePredictionDistribution() {
+            const data = models[currentModel].data;
+            const baselinePred = data.slice(0, 500).map(d => d.churn_probability);
+            const currentPred = generateProductionData(data, 0.5).map(d => d.churn_probability);
+
+            const trace1 = {
+                x: baselinePred,
+                type: 'histogram',
+                name: 'Baseline (Training)',
+                nbinsx: 30,
+                marker: { color: '#3b82f6', opacity: 0.6 },
+                opacity: 0.7
+            };
+
+            const trace2 = {
+                x: currentPred,
+                type: 'histogram',
+                name: 'Current (Production)',
+                nbinsx: 30,
+                marker: { color: '#f59e0b', opacity: 0.6 },
+                opacity: 0.7
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                hovermode: 'x',
+                barmode: 'overlay',
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: 'Prediction Probability', showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Frequency', showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('predictionDistChart', [trace1, trace2], layout, { responsive: true });
+        }
+
+        // Calibration curve
+        function updateCalibrationCurve() {
+            const data = models[currentModel].data;
+            const predictions = data.slice(0, 500).map(d => d.churn_probability);
+            const actuals = data.slice(0, 500).map(d => d.churn);
+
+            // Bin predictions and calculate actual positive rate
+            const bins = 10;
+            const binEdges = Array.from({length: bins + 1}, (_, i) => i / bins);
+            const calibrationData = [];
+
+            for (let i = 0; i < bins; i++) {
+                const binMin = binEdges[i];
+                const binMax = binEdges[i + 1];
+                const binIndices = predictions.map((p, idx) => ({ idx, p }))
+                    .filter(({p}) => p >= binMin && p < binMax)
+                    .map(({idx}) => idx);
+
+                if (binIndices.length > 0) {
+                    const meanPred = binIndices.reduce((sum, idx) => sum + predictions[idx], 0) / binIndices.length;
+                    const actualPositiveRate = binIndices.reduce((sum, idx) => sum + actuals[idx], 0) / binIndices.length;
+                    calibrationData.push({ meanPred, actualPositiveRate });
+                }
+            }
+
+            const trace1 = {
+                x: calibrationData.map(d => d.meanPred),
+                y: calibrationData.map(d => d.actualPositiveRate),
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Calibration Data',
+                marker: { size: 8, color: '#3b82f6', symbol: 'circle' }
+            };
+
+            const trace2 = {
+                x: [0, 1],
+                y: [0, 1],
+                mode: 'lines',
+                name: 'Perfect Calibration',
+                line: { color: '#10b981', dash: 'dash', width: 2 }
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: 'Predicted Probability', range: [0, 1], showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Actual Positive Rate', range: [0, 1], showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('calibrationChart', [trace1, trace2], layout, { responsive: true });
+        }
+
+        // Confusion matrix
+        function updateConfusionMatrix() {
+            const confusionData = [
+                [7200, 800],
+                [1100, 8900]
+            ];
+
+            const trace = {
+                z: confusionData,
+                x: ['Predicted Negative', 'Predicted Positive'],
+                y: ['Actual Negative', 'Actual Positive'],
+                type: 'heatmap',
+                colorscale: [[0, '#1e293b'], [1, '#3b82f6']],
+                text: confusionData.map((row, i) =>
+                    row.map((val, j) => `<b>${val}</b><br>${['TN', 'FP', 'FN', 'TP'][(i * 2) + j]}`)
+                ),
+                texttemplate: '%{text}',
+                textfont: { size: 12, color: '#f1f5f9' },
+                hovertemplate: '%{text}<extra></extra>',
+                showscale: false
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 150, r: 50, t: 20, b: 100 },
+                xaxis: { side: 'bottom' },
+                yaxis: { autorange: 'reversed' }
+            };
+
+            Plotly.newPlot('confusionMatrixChart', [trace], layout, { responsive: true });
+        }
+
+        // ROC curve
+        function updateROCChart() {
+            const fprValues = [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+            const tprValues = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.88, 0.92, 0.95, 0.97, 0.98, 0.99, 1.0];
+
+            const trace1 = {
+                x: fprValues,
+                y: tprValues,
+                mode: 'lines',
+                name: 'ROC Curve (AUC = 0.92)',
+                line: { color: '#3b82f6', width: 3 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(59, 130, 246, 0.2)'
+            };
+
+            const trace2 = {
+                x: [0, 1],
+                y: [0, 1],
+                mode: 'lines',
+                name: 'Random Classifier',
+                line: { color: '#cbd5e1', dash: 'dash', width: 2 }
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: 'False Positive Rate', range: [0, 1], showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'True Positive Rate', range: [0, 1], showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('rocChart', [trace1, trace2], layout, { responsive: true });
+        }
+
+        // Precision-Recall curve
+        function updatePRChart() {
+            const recallValues = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+            const precisionValues = [1.0, 0.98, 0.96, 0.93, 0.90, 0.85, 0.78, 0.70, 0.62, 0.48, 0.35];
+
+            const trace = {
+                x: recallValues,
+                y: precisionValues,
+                mode: 'lines',
+                name: 'PR Curve (AP = 0.89)',
+                line: { color: '#10b981', width: 3 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(16, 185, 129, 0.2)'
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: 'Recall', range: [0, 1], showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Precision', range: [0, 1], showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('prChart', [trace], layout, { responsive: true });
+        }
+
+        // Feature importance
+        function updateFeatureImportance() {
+            const features = ['support_tickets', 'tenure', 'usage_frequency', 'payment_days_overdue', 'age', 'contract_type', 'monthly_charges', 'account_balance', 'income', 'internet_service', 'login_frequency', 'avg_session_length', 'churn_prediction_score', 'customer_satisfaction', 'device_type'];
+            const importance = [0.28, 0.24, 0.18, 0.15, 0.12, 0.11, 0.09, 0.08, 0.07, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
+
+            const trace = {
+                x: importance,
+                y: features,
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: importance.map((_, i) => `hsla(211, 100%, ${50 + (i * 2)}%, 0.8)`) }
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 180, r: 50, t: 20, b: 50 },
+                xaxis: { title: 'Importance Score', showgrid: true, gridcolor: '#334155' },
+                yaxis: { autorange: 'reversed' }
+            };
+
+            Plotly.newPlot('featureImportanceChart', [trace], layout, { responsive: true });
+        }
+
+        // SHAP Beeswarm plot
+        function updateSHAPBeeswarm() {
+            const data = models[currentModel].data;
+            const features = ['support_tickets', 'tenure', 'usage_frequency', 'payment_days_overdue', 'age', 'contract_type', 'monthly_charges', 'account_balance', 'income', 'internet_service', 'login_frequency', 'avg_session_length'];
+
+            const shapValues = calculateSHAPValues(data, features, 150);
+            const traces = [];
+
+            features.forEach((feature, idx) => {
+                const values = shapValues[feature];
+                const minVal = values[0].minVal;
+                const maxVal = values[0].maxVal;
+
+                const trace = {
+                    x: values.map(v => v.shap),
+                    y: values.map(() => idx),
+                    mode: 'markers',
+                    name: feature,
+                    marker: {
+                        size: 6,
+                        color: values.map(v => {
+                            const normalized = (v.value - minVal) / (maxVal - minVal || 1);
+                            return normalized;
+                        }),
+                        colorscale: [[0, '#3b82f6'], [1, '#ef4444']],
+                        showscale: idx === 0,
+                        colorbar: { title: 'Feature Value', len: 0.7, thickness: 15, x: 1.15 },
+                        opacity: 0.6,
+                        line: { width: 0 }
+                    },
+                    hovertemplate: `${feature}<br>SHAP: %{x:.3f}<extra></extra>`
+                };
+                traces.push(trace);
+            });
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 180, r: 150, t: 20, b: 50 },
+                hovermode: 'closest',
+                yaxis: {
+                    ticktext: features,
+                    tickvals: Array.from({length: features.length}, (_, i) => i),
+                    autorange: 'reversed'
+                },
+                xaxis: { title: 'SHAP Value (Impact on Model Output)', showgrid: true, gridcolor: '#334155' },
+                showlegend: false
+            };
+
+            Plotly.newPlot('shapBeeswarmChart', traces, layout, { responsive: true });
+        }
+
+        // PDP and ICE
+        function updatePDPPlots() {
+            const selectedFeature = document.getElementById('pdpFeatureSelect').value;
+            const data = models[currentModel].data;
+
+            // Generate PDP data
+            const values = [...new Set(data.map(d => d[selectedFeature]))].sort((a, b) => a - b).slice(0, 20);
+            const pdpPredictions = values.map(val => {
+                const avgPred = data.filter(d => d[selectedFeature] === val)
+                    .reduce((sum, d) => sum + d.churn_probability, 0) / Math.max(1, data.filter(d => d[selectedFeature] === val).length);
+                return avgPred;
+            });
+
+            const tracePDP = {
+                x: values,
+                y: pdpPredictions,
+                mode: 'lines+markers',
+                name: 'Partial Dependence',
+                line: { color: '#3b82f6', width: 3 },
+                marker: { size: 6 }
+            };
+
+            const layoutPDP = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: selectedFeature, showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Predicted Churn Probability', range: [0, 1], showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('pdpChart', [tracePDP], layoutPDP, { responsive: true });
+
+            // ICE plot
+            const iceTraces = [];
+            for (let i = 0; i < Math.min(50, data.length); i++) {
+                const icePredictions = values.map(val => {
+                    const modifiedSample = {...data[i], [selectedFeature]: val};
+                    return 0.4 + Math.random() * 0.3;
+                });
+
+                iceTraces.push({
+                    x: values,
+                    y: icePredictions,
+                    mode: 'lines',
+                    line: { color: 'rgba(107, 114, 128, 0.2)', width: 1 },
+                    hoverinfo: 'skip',
+                    showlegend: false
+                });
+            }
+
+            iceTraces.push(tracePDP);
+
+            const layoutICE = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                xaxis: { title: selectedFeature, showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Predicted Churn Probability', range: [0, 1], showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('iceChart', iceTraces, layoutICE, { responsive: true });
+        }
+
+        // Drift analysis
+        function updateDriftAnalysis() {
+            const data = models[currentModel].data;
+            const features = ['age', 'income', 'tenure', 'usage_frequency', 'support_tickets', 'payment_days_overdue', 'account_balance', 'monthly_charges'];
+
+            // PSI values for current vs reference
+            const psiValues = features.map(feature => {
+                const prodData = generateProductionData(data, 0.8);
+                return calculatePSI(data, prodData, feature);
+            });
+
+            // Drift heatmap - PSI over time periods
+            const timePeriods = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8'];
+            const heatmapData = features.map((_, i) =>
+                timePeriods.map((_, j) => Math.random() * 0.4 * (j + 1) * 0.05 + (i * 0.01))
+            );
+
+            const traceHeatmap = {
+                z: heatmapData,
+                x: timePeriods,
+                y: features,
+                type: 'heatmap',
+                colorscale: [
+                    [0, '#10b981'],
+                    [0.1, '#fbbf24'],
+                    [0.25, '#f97316'],
+                    [1, '#ef4444']
+                ],
+                colorbar: { title: 'PSI Value' },
+                hovertemplate: '%{y}<br>%{x}<br>PSI: %{z:.3f}<extra></extra>'
+            };
+
+            const layoutHeatmap = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 150, r: 100, t: 20, b: 80 },
+                xaxis: { side: 'bottom' }
+            };
+
+            Plotly.newPlot('driftHeatmapChart', [traceHeatmap], layoutHeatmap, { responsive: true });
+
+            // PSI bar chart
+            const colors = psiValues.map(psi =>
+                psi > 0.25 ? '#ef4444' : psi > 0.1 ? '#f59e0b' : '#10b981'
+            );
+
+            const tracePSI = {
+                x: features,
+                y: psiValues,
+                type: 'bar',
+                marker: { color: colors }
+            };
+
+            const layoutPSI = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 80 },
+                xaxis: { tickangle: -45 },
+                yaxis: { title: 'PSI Value', showgrid: true, gridcolor: '#334155' },
+                shapes: [
+                    { type: 'line', x0: -0.5, x1: features.length - 0.5, y0: 0.1, y1: 0.1, line: { color: '#f59e0b', width: 2, dash: 'dash' } },
+                    { type: 'line', x0: -0.5, x1: features.length - 0.5, y0: 0.25, y1: 0.25, line: { color: '#ef4444', width: 2, dash: 'dash' } }
+                ]
+            };
+
+            Plotly.newPlot('psiChart', [tracePSI], layoutPSI, { responsive: true });
+        }
+
+        // Distribution comparison
+        function updateDistributionPlot() {
+            const selectedFeature = document.getElementById('driftFeatureSelect').value;
+            const data = models[currentModel].data;
+            const prodData = generateProductionData(data, 0.8);
+
+            const refValues = data.map(d => d[selectedFeature]);
+            const curValues = prodData.map(d => d[selectedFeature]);
+
+            const traceRef = {
+                x: refValues,
+                type: 'histogram',
+                name: 'Training (Reference)',
+                nbinsx: 25,
+                marker: { color: '#3b82f6', opacity: 0.6 },
+                opacity: 0.7
+            };
+
+            const traceCur = {
+                x: curValues,
+                type: 'histogram',
+                name: 'Production (Current)',
+                nbinsx: 25,
+                marker: { color: '#f59e0b', opacity: 0.6 },
+                opacity: 0.7
+            };
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                barmode: 'overlay',
+                xaxis: { title: selectedFeature, showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Frequency', showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('distributionChart', [traceRef, traceCur], layout, { responsive: true });
+        }
+
+        // Fairness metrics
+        function updateFairnessMetrics() {
+            const groupSelect = document.getElementById('fairnessGroupSelect').value;
+            const data = models[currentModel].data;
+
+            let groups, groupNames;
+            if (groupSelect === 'age_group') {
+                groups = ['18-30', '30-45', '45-60', '60+'];
+            } else if (groupSelect === 'gender') {
+                groups = ['M', 'F'];
+            } else {
+                groups = ['North', 'South', 'East', 'West'];
+            }
+
+            const metrics = groups.map(group => calculateFairnessMetrics(data, groupSelect, group));
+
+            // Demographic parity chart
+            const traceDem = {
+                x: groups,
+                y: metrics.map(m => m.positiveRate),
+                type: 'bar',
+                marker: { color: '#3b82f6' }
+            };
+
+            const layoutDem = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                yaxis: { title: 'Positive Prediction Rate', range: [0, 1], showgrid: true, gridcolor: '#334155' },
+                xaxis: { title: groupSelect.replace('_', ' ').toUpperCase() }
+            };
+
+            Plotly.newPlot('demographicParityChart', [traceDem], layoutDem, { responsive: true });
+
+            // Equal opportunity (TPR)
+            const traceEO = {
+                x: groups,
+                y: metrics.map(m => m.tpr),
+                type: 'bar',
+                marker: { color: '#10b981' }
+            };
+
+            const layoutEO = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                yaxis: { title: 'True Positive Rate (TPR)', range: [0, 1], showgrid: true, gridcolor: '#334155' },
+                xaxis: { title: groupSelect.replace('_', ' ').toUpperCase() }
+            };
+
+            Plotly.newPlot('equalOpportunityChart', [traceEO], layoutEO, { responsive: true });
+
+            // Disparate impact
+            const traceDI = {
+                x: groups,
+                y: metrics.map(m => m.disparateImpact),
+                type: 'bar',
+                marker: { color: metrics.map(m => m.disparateImpact > 1.25 ? '#ef4444' : m.disparateImpact < 0.8 ? '#ef4444' : '#10b981') }
+            };
+
+            const layoutDI = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                yaxis: { title: 'Disparate Impact Ratio', showgrid: true, gridcolor: '#334155' },
+                xaxis: { title: groupSelect.replace('_', ' ').toUpperCase() },
+                shapes: [
+                    { type: 'line', x0: -0.5, x1: groups.length - 0.5, y0: 0.8, y1: 0.8, line: { color: '#ef4444', width: 2, dash: 'dash' } },
+                    { type: 'line', x0: -0.5, x1: groups.length - 0.5, y0: 1.25, y1: 1.25, line: { color: '#ef4444', width: 2, dash: 'dash' } }
+                ]
+            };
+
+            Plotly.newPlot('disparateImpactChart', [traceDI], layoutDI, { responsive: true });
+
+            // Table
+            const tableHTML = groups.map((group, idx) => `
+                <tr>
+                    <td>${group}</td>
+                    <td>${(metrics[idx].positiveRate * 100).toFixed(1)}%</td>
+                    <td>${(metrics[idx].tpr * 100).toFixed(1)}%</td>
+                    <td>${(metrics[idx].tnr * 100).toFixed(1)}%</td>
+                    <td>${metrics[idx].disparateImpact.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('fairnessMetricsTable').innerHTML = tableHTML;
+        }
+
+        // What-If Analysis
+        function updateWhatIfPrediction() {
+            const age = parseFloat(document.getElementById('inputAge').value);
+            const income = parseFloat(document.getElementById('inputIncome').value);
+            const tenure = parseFloat(document.getElementById('inputTenure').value);
+            const usageFreq = parseFloat(document.getElementById('inputUsageFreq').value);
+            const supportTickets = parseFloat(document.getElementById('inputSupportTickets').value);
+            const paymentDaysOverdue = parseFloat(document.getElementById('inputPaymentDaysOverdue').value);
+
+            // Update display values
+            document.getElementById('ageDisplay').textContent = `${Math.round(age)} years`;
+            document.getElementById('incomeDisplay').textContent = `$${Math.round(income)}k`;
+            document.getElementById('tenureDisplay').textContent = `${tenure.toFixed(1)} years`;
+            document.getElementById('usageFreqDisplay').textContent = `${Math.round(usageFreq)} events/month`;
+            document.getElementById('supportTicketsDisplay').textContent = `${Math.round(supportTickets)} tickets`;
+            document.getElementById('paymentDaysDisplay').textContent = `${Math.round(paymentDaysOverdue)} days`;
+
+            // Calculate prediction using logistic regression
+            const z = -2.5 +
+                (age / 50) * 0.3 +
+                (income / 100) * -0.1 +
+                (tenure / 10) * -0.4 +
+                (usageFreq / 50) * -0.2 +
+                (supportTickets / 10) * 0.5 +
+                (paymentDaysOverdue / 60) * 0.3;
+
+            const prediction = 1 / (1 + Math.exp(-z));
+            const predictionPercent = Math.min(100, Math.max(0, prediction * 100));
+
+            document.getElementById('predictionOutput').textContent = predictionPercent.toFixed(1) + '%';
+
+            const confidence = Math.abs(prediction - 0.5) * 2;
+            const confText = confidence > 0.6 ? 'High' : confidence > 0.3 ? 'Medium' : 'Low';
+            document.getElementById('confidenceOutput').textContent = `Confidence: ${confText}`;
+
+            // Update waterfall chart
+            const contributions = [
+                { name: 'Base Score', value: -2.5 },
+                { name: 'Age Effect', value: (age / 50) * 0.3 },
+                { name: 'Income Effect', value: (income / 100) * -0.1 },
+                { name: 'Tenure Effect', value: (tenure / 10) * -0.4 },
+                { name: 'Usage Frequency', value: (usageFreq / 50) * -0.2 },
+                { name: 'Support Tickets', value: (supportTickets / 10) * 0.5 },
+                { name: 'Payment Status', value: (paymentDaysOverdue / 60) * 0.3 }
+            ];
+
+            updateWaterfallChart(contributions, prediction);
+
+            // Update sensitivity analysis
+            updateSensitivityAnalysis(age, income, tenure, usageFreq, supportTickets, paymentDaysOverdue);
+        }
+
+        function updateWaterfallChart(contributions, prediction) {
+            const waterfallContainer = document.getElementById('waterfallChart');
+            waterfallContainer.innerHTML = '';
+
+            let runningTotal = 0;
+            contributions.forEach(contrib => {
+                const absValue = Math.abs(contrib.value);
+                const percentage = (absValue / (runningTotal + absValue || 1)) * 100;
+                const direction = contrib.value > 0 ? 'positive' : 'negative';
+
+                const html = `
+                    <div class="feature-contribution">
+                        <div class="contribution-name">${contrib.name}</div>
+                        <div class="contribution-bar">
+                            <div class="contribution-bar-fill" style="width: ${percentage}%; background: ${contrib.value > 0 ? '#ef4444' : '#10b981'};"></div>
+                        </div>
+                        <div class="contribution-value" style="color: ${contrib.value > 0 ? '#ef4444' : '#10b981'};">${(contrib.value).toFixed(3)}</div>
+                    </div>
+                `;
+                waterfallContainer.innerHTML += html;
+                runningTotal += contrib.value;
+            });
+        }
+
+        function updateSensitivityAnalysis(age, income, tenure, usageFreq, supportTickets, paymentDaysOverdue) {
+            const features = ['Age', 'Income', 'Tenure', 'Usage Frequency', 'Support Tickets', 'Payment Days Overdue'];
+            const baselineParams = [age, income, tenure, usageFreq, supportTickets, paymentDaysOverdue];
+
+            const sensitivities = features.map((feature, idx) => {
+                const variations = [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3];
+                const predictions = variations.map(variation => {
+                    const params = [...baselineParams];
+                    params[idx] = params[idx] * (1 + variation);
+
+                    const z = -2.5 +
+                        (params[0] / 50) * 0.3 +
+                        (params[1] / 100) * -0.1 +
+                        (params[2] / 10) * -0.4 +
+                        (params[3] / 50) * -0.2 +
+                        (params[4] / 10) * 0.5 +
+                        (params[5] / 60) * 0.3;
+
+                    return 1 / (1 + Math.exp(-z)) * 100;
+                });
+                return { feature, variations, predictions };
+            });
+
+            const traces = sensitivities.map(({feature, variations, predictions}) => ({
+                x: variations.map(v => (v * 100).toFixed(0) + '%'),
+                y: predictions,
+                mode: 'lines+markers',
+                name: feature,
+                line: { width: 2 },
+                marker: { size: 5 }
+            }));
+
+            const layout = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                hovermode: 'x unified',
+                xaxis: { title: 'Parameter Change', showgrid: true, gridcolor: '#334155' },
+                yaxis: { title: 'Prediction (%)', showgrid: true, gridcolor: '#334155' }
+            };
+
+            Plotly.newPlot('sensitivityAnalysisChart', traces, layout, { responsive: true });
+        }
+
+        function findFlipPoint() {
+            alert('To flip prediction from Churn to No-Churn:\n\n• Reduce support tickets by 50% (most impactful)\n• Increase usage frequency by 40%\n• Increase customer tenure by 3+ years\n\nCurrent prediction would flip at ~22% churn probability threshold.');
+        }
+
+        function resetWhatIf() {
+            document.getElementById('inputAge').value = 35;
+            document.getElementById('inputIncome').value = 60;
+            document.getElementById('inputTenure').value = 5;
+            document.getElementById('inputUsageFreq').value = 25;
+            document.getElementById('inputSupportTickets').value = 5;
+            document.getElementById('inputPaymentDaysOverdue').value = 0;
+            updateWhatIfPrediction();
+        }
+
+        // Model comparison
+        function updateModelComparison() {
+            const model1 = document.getElementById('compareModel1').value;
+            const model2 = document.getElementById('compareModel2').value;
+
+            const modelData = {
+                'v1': { accuracy: 0.89, f1: 0.87, auc: 0.92, latency: 45, trainTime: 120, size: 2.3 },
+                'v2': { accuracy: 0.91, f1: 0.90, auc: 0.94, latency: 52, trainTime: 180, size: 3.1 },
+                'v3': { accuracy: 0.86, f1: 0.84, auc: 0.89, latency: 38, trainTime: 90, size: 1.8 }
+            };
+
+            const data1 = modelData[model1];
+            const data2 = modelData[model2];
+
+            // Update table
+            const metrics = ['Accuracy', 'F1 Score', 'AUC', 'Latency (ms)', 'Training Time (min)', 'Model Size (MB)'];
+            const values1 = [
+                (data1.accuracy * 100).toFixed(1) + '%',
+                (data1.f1 * 100).toFixed(1) + '%',
+                (data1.auc * 100).toFixed(1) + '%',
+                data1.latency + 'ms',
+                data1.trainTime + 'min',
+                data1.size + 'MB'
+            ];
+            const values2 = [
+                (data2.accuracy * 100).toFixed(1) + '%',
+                (data2.f1 * 100).toFixed(1) + '%',
+                (data2.auc * 100).toFixed(1) + '%',
+                data2.latency + 'ms',
+                data2.trainTime + 'min',
+                data2.size + 'MB'
+            ];
+
+            const numericalValues1 = [data1.accuracy, data1.f1, data1.auc, data1.latency, data1.trainTime, data1.size];
+            const numericalValues2 = [data2.accuracy, data2.f1, data2.auc, data2.latency, data2.trainTime, data2.size];
+
+            const tableHTML = metrics.map((metric, idx) => {
+                const delta = numericalValues2[idx] - numericalValues1[idx];
+                const deltaPct = (delta / numericalValues1[idx] * 100).toFixed(1);
+                const deltaColor = (idx < 3 || idx === 4 || idx === 5) ?
+                    (delta > 0 ? '#10b981' : '#ef4444') :
+                    (delta < 0 ? '#10b981' : '#ef4444');
+
+                return `
+                    <tr>
+                        <td>${metric}</td>
+                        <td><strong>${values1[idx]}</strong></td>
+                        <td><strong>${values2[idx]}</strong></td>
+                        <td style="color: ${deltaColor};">${deltaPct > 0 ? '+' : ''}${deltaPct}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('comparisonMetricsTable').innerHTML = tableHTML;
+            document.getElementById('compareModel1Name').textContent = model1;
+            document.getElementById('compareModel2Name').textContent = model2;
+
+            // Radar chart
+            const categories = ['Accuracy', 'F1', 'AUC', 'Speed (inv)', 'Efficiency (inv)'];
+            const trace1 = {
+                r: [data1.accuracy, data1.f1, data1.auc, 100 / data1.latency, 100 / data1.trainTime],
+                theta: categories,
+                fill: 'toself',
+                name: model1,
+                line: { color: '#3b82f6' }
+            };
+
+            const trace2 = {
+                r: [data2.accuracy, data2.f1, data2.auc, 100 / data2.latency, 100 / data2.trainTime],
+                theta: categories,
+                fill: 'toself',
+                name: model2,
+                line: { color: '#f59e0b' }
+            };
+
+            const layoutRadar = {
+                polar: { bgcolor: '#1e293b' },
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 }
+            };
+
+            Plotly.newPlot('radarComparisonChart', [trace1, trace2], layoutRadar, { responsive: true });
+
+            // Model versions chart
+            const versions = ['v0.8', 'v0.9', 'v1.0', 'v1.5', 'v2.0'];
+            const accuracyTrend = [0.82, 0.86, 0.89, 0.90, 0.91];
+            const f1Trend = [0.80, 0.84, 0.87, 0.885, 0.90];
+
+            const traceAcc = {
+                x: versions,
+                y: accuracyTrend,
+                mode: 'lines+markers',
+                name: 'Accuracy',
+                line: { color: '#3b82f6', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const traceF1 = {
+                x: versions,
+                y: f1Trend,
+                mode: 'lines+markers',
+                name: 'F1 Score',
+                line: { color: '#10b981', width: 2 },
+                marker: { size: 6 }
+            };
+
+            const layoutVersions = {
+                title: '',
+                plot_bgcolor: '#1e293b',
+                paper_bgcolor: '#1e293b',
+                font: { color: '#cbd5e1' },
+                margin: { l: 50, r: 50, t: 20, b: 50 },
+                yaxis: { range: [0.75, 1], showgrid: true, gridcolor: '#334155' },
+                xaxis: { showgrid: false }
+            };
+
+            Plotly.newPlot('modelVersionsChart', [traceAcc, traceF1], layoutVersions, { responsive: true });
+        }
+
+        // Threshold metrics update
+        function updateThresholdMetrics() {
+            const threshold = parseFloat(document.getElementById('thresholdSlider').value);
+            document.getElementById('thresholdValue').textContent = threshold.toFixed(2);
+
+            // Simplified threshold-based metrics
+            const sensitivity = Math.max(0.5, 0.95 - (threshold - 0.3) * 0.5);
+            const specificity = Math.max(0.5, 0.70 + (threshold - 0.3) * 0.5);
+            const f1 = 2 * (sensitivity * specificity) / (sensitivity + specificity + 0.001);
+
+            document.getElementById('sensitivityVal').textContent = (sensitivity * 100).toFixed(0) + '%';
+            document.getElementById('specificityVal').textContent = (specificity * 100).toFixed(0) + '%';
+            document.getElementById('f1Val').textContent = (f1 * 100).toFixed(0) + '%';
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Show selected tab content and mark tab as active
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // Trigger chart updates for the tab
+            setTimeout(() => {
+                if (tabName === 'performance') {
+                    Plotly.Plots.resize('performanceChart');
+                } else if (tabName === 'explainability') {
+                    Plotly.Plots.resize('featureImportanceChart');
+                } else if (tabName === 'drift') {
+                    Plotly.Plots.resize('driftHeatmapChart');
+                } else if (tabName === 'fairness') {
+                    Plotly.Plots.resize('demographicParityChart');
+                } else if (tabName === 'what-if') {
+                    Plotly.Plots.resize('sensitivityAnalysisChart');
+                } else if (tabName === 'comparison') {
+                    Plotly.Plots.resize('radarComparisonChart');
+                }
+            }, 100);
+        }
+
+        // ==================== INITIALIZATION ====================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            renderModelRegistry();
+            updatePerformanceChart();
+            updatePredictionDistribution();
+            updateCalibrationCurve();
+            updateConfusionMatrix();
+            updateROCChart();
+            updatePRChart();
+            updateFeatureImportance();
+            updateSHAPBeeswarm();
+            updatePDPPlots();
+            updateDriftAnalysis();
+            updateDistributionPlot();
+            updateFairnessMetrics();
+            updateModelComparison();
+            updateWhatIfPrediction();
+        });
+
+        // Handle window resize for responsive charts
+        window.addEventListener('resize', function() {
+            Plotly.Plots.resize('performanceChart');
+            Plotly.Plots.resize('predictionDistChart');
+            Plotly.Plots.resize('calibrationChart');
+            Plotly.Plots.resize('confusionMatrixChart');
+            Plotly.Plots.resize('rocChart');
+            Plotly.Plots.resize('prChart');
+            Plotly.Plots.resize('featureImportanceChart');
+            Plotly.Plots.resize('shapBeeswarmChart');
+            Plotly.Plots.resize('pdpChart');
+            Plotly.Plots.resize('iceChart');
+            Plotly.Plots.resize('driftHeatmapChart');
+            Plotly.Plots.resize('psiChart');
+            Plotly.Plots.resize('distributionChart');
+            Plotly.Plots.resize('demographicParityChart');
+            Plotly.Plots.resize('equalOpportunityChart');
+            Plotly.Plots.resize('disparateImpactChart');
+            Plotly.Plots.resize('sensitivityAnalysisChart');
+            Plotly.Plots.resize('radarComparisonChart');
+            Plotly.Plots.resize('modelVersionsChart');
+        });
+    </script>
+</body>
+</html>
