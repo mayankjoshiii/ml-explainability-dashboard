@@ -1,6 +1,8 @@
 # ML Model Explainability & Monitoring Platform
 
-A production-quality, single-file ML model governance and explainability dashboard built with **Plotly.js**. This portfolio project demonstrates advanced skills in ML model monitoring, interpretability, fairness testing, and business analytics.
+> **Demo on simulated data.** Every number on this dashboard is generated in the browser by a random number generator, so the figures are illustrative. They are not results from real company data or a trained production model. The project shows how the analysis and the interactive visuals work, built as a single HTML file with Plotly.js.
+
+A single-file ML model governance and explainability dashboard built with **Plotly.js**. This portfolio project demonstrates advanced skills in ML model monitoring, interpretability, fairness testing, and business analytics.
 
 ## 📊 Overview
 
@@ -356,4 +358,4 @@ This is a portfolio project. For suggestions or improvements, please open an iss
 ---
 
 **Last Updated:** March 2026
-**Status:** Production-ready for portfolio demonstration
+**Status:** Portfolio demo on simulated data
